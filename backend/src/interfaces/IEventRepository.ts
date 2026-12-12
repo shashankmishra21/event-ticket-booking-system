@@ -26,11 +26,12 @@ export interface EventSearchFilters {
   name?: string;
   venue?: string;
   category?: string;
-  startDate?: Date;
-  endDate?: Date;
+  from?: Date;
+  to?: Date;
   minPrice?: number;
   maxPrice?: number;
 }
+
 
 export interface IEventRepository {
   findById(id: string): Promise<Event | null>;

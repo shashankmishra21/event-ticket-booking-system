@@ -168,4 +168,74 @@ describe('EventService (Unit)', () => {
       expect(eventRepo.delete).toHaveBeenCalledWith('event-1');
     });
   });
+
+  describe('searchEvents', () => {
+    it('throws 400 if minPrice or maxPrice is negative or NaN', async () => {
+      await expect(
+        eventService.searchEvents({ minPrice: '-50' })
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      await expect(
+        eventService.searchEvents({ maxPrice: 'abc' })
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      expect(eventRepo.search).not.toHaveBeenCalled();
+    });
+
+    it('throws 400 if minPrice is greater than maxPrice', async () => {
+      await expect(
+        eventService.searchEvents({ minPrice: '1000', maxPrice: '500' })
+      ).rejects.toMatchObject({
+        message: 'minPrice cannot be greater than maxPrice',
+        statusCode: 400,
+      });
+
+      expect(eventRepo.search).not.toHaveBeenCalled();
+    });
+
+    it('throws 400 if from or to is an invalid date or from > to', async () => {
+      await expect(
+        eventService.searchEvents({ from: 'not-a-date' })
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      await expect(
+        eventService.searchEvents({
+          from: '2026-12-25T00:00:00.000Z',
+          to: '2026-12-20T00:00:00.000Z',
+        })
+      ).rejects.toMatchObject({
+        message: 'from date cannot be after to date',
+        statusCode: 400,
+      });
+
+      expect(eventRepo.search).not.toHaveBeenCalled();
+    });
+
+    it('parses valid query strings and forwards normalized filters to eventRepo.search', async () => {
+      eventRepo.search.mockResolvedValue([mockEvent]);
+
+      const results = await eventService.searchEvents({
+        name: '  rock ',
+        venue: ' pune ',
+        category: ' CONCERT ',
+        from: '2026-12-15T00:00:00.000Z',
+        to: '2026-12-30T00:00:00.000Z',
+        minPrice: '500',
+        maxPrice: '2000',
+      });
+
+      expect(eventRepo.search).toHaveBeenCalledWith({
+        name: 'rock',
+        venue: 'pune',
+        category: 'CONCERT',
+        from: new Date('2026-12-15T00:00:00.000Z'),
+        to: new Date('2026-12-30T00:00:00.000Z'),
+        minPrice: 500,
+        maxPrice: 2000,
+      });
+      expect(results).toEqual([mockEvent]);
+    });
+  });
+
+  
 });

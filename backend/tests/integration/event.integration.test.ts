@@ -168,5 +168,111 @@ describe('Events CRUD API (Integration)', () => {
     expect(deleteRes.status).toBe(200);
   });
 
-  
+  describe('GET /api/events/search', () => {
+    const day3 = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    const day10 = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    const day20 = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000);
+
+    beforeEach(async () => {
+      await prisma.event.createMany({
+        data: [
+          {
+            eventCode: 'SRCH-01',
+            name: 'Sunburn Electronic Festival',
+            venue: 'Mahalaxmi Lawns Pune',
+            category: 'Concert',
+            dateTime: day3,
+            ticketPrice: 2500,
+            seatsAvailable: 300,
+          },
+          {
+            eventCode: 'SRCH-02',
+            name: 'React India Conf',
+            venue: 'Goa Marriott',
+            category: 'Conference',
+            dateTime: day10,
+            ticketPrice: 1200,
+            seatsAvailable: 150,
+          },
+          {
+            eventCode: 'SRCH-03',
+            name: 'Standup Comedy Night',
+            venue: 'Balgandharva Auditorium Pune',
+            category: 'Theatre',
+            dateTime: day20,
+            ticketPrice: 499,
+            seatsAvailable: 100,
+          },
+        ],
+      });
+    });
+
+    it('rejects unauthenticated requests with 401', async () => {
+      const res = await request(app).get('/api/events/search?name=React');
+      expect(res.status).toBe(401);
+    });
+
+    it('filters case-insensitively by name, venue, and category (and confirms /search is mounted before /:id)', async () => {
+      const byName = await request(app)
+        .get('/api/events/search')
+        .query({ name: 'electronic' })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(byName.status).toBe(200);
+      expect(byName.body.events).toHaveLength(1);
+      expect(byName.body.events[0].eventCode).toBe('SRCH-01');
+
+      const byVenueAndCategory = await request(app)
+        .get('/api/events/search')
+        .query({ venue: 'pune', category: 'theatre' })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(byVenueAndCategory.status).toBe(200);
+      expect(byVenueAndCategory.body.events).toHaveLength(1);
+      expect(byVenueAndCategory.body.events[0].eventCode).toBe('SRCH-03');
+    });
+
+    it('filters by price range (minPrice, maxPrice) and date range (from, to)', async () => {
+      const byPrice = await request(app)
+        .get('/api/events/search')
+        .query({ minPrice: '1000', maxPrice: '2000' })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(byPrice.status).toBe(200);
+      expect(byPrice.body.events).toHaveLength(1);
+      expect(byPrice.body.events[0].eventCode).toBe('SRCH-02');
+
+      const fromDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+      const toDate = new Date(Date.now() + 12 * 24 * 60 * 60 * 1000).toISOString();
+
+      const byDate = await request(app)
+        .get('/api/events/search')
+        .query({ from: fromDate, to: toDate })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(byDate.status).toBe(200);
+      expect(byDate.body.events).toHaveLength(2);
+      expect(byDate.body.events.map((e: { eventCode: string }) => e.eventCode)).toEqual([
+        'SRCH-01',
+        'SRCH-02',
+      ]);
+    });
+
+    it('returns 400 for invalid query parameters (negative price or minPrice > maxPrice)', async () => {
+      const negRes = await request(app)
+        .get('/api/events/search')
+        .query({ minPrice: '-10' })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(negRes.status).toBe(400);
+
+      const rangeRes = await request(app)
+        .get('/api/events/search')
+        .query({ minPrice: '2000', maxPrice: '500' })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(rangeRes.status).toBe(400);
+    });
+  });
+
 });
