@@ -41,5 +41,16 @@ export class EventController {
     } catch (error) {
       next(error);
     }
-  };
+  }
+
+  search = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      // Forward query strings directly to service for validation & filtering
+      const events = await this.eventService.searchEvents(req.query);
+      res.status(200).json({ events });
+    } catch (error) {
+      next(error);
+    }
+  }
+  
 }

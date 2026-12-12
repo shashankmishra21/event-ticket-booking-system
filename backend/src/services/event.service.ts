@@ -1,9 +1,21 @@
 import {
   CreateEventDTO,
+  EventSearchFilters,
   IEventRepository,
   UpdateEventDTO,
 } from '../interfaces/IEventRepository';
 import { AppError } from '../utils/AppError';
+
+// Raw string values arriving from Express req.query
+export interface SearchQueryInput {
+  name?: string;
+  venue?: string;
+  category?: string;
+  from?: string;
+  to?: string;
+  minPrice?: string;
+  maxPrice?: string;
+}
 
 export class EventService {
   constructor(private readonly eventRepo: IEventRepository) {}
@@ -65,6 +77,63 @@ export class EventService {
 
   async getUpcomingEvents() {
     return this.eventRepo.findUpcoming(new Date());
+  }
+
+  async searchEvents(query: SearchQueryInput) {
+    const filters: EventSearchFilters = {};
+
+    // 1. Normalize text filters
+    if (query.name?.trim()) filters.name = query.name.trim();
+    if (query.venue?.trim()) filters.venue = query.venue.trim();
+    if (query.category?.trim()) filters.category = query.category.trim();
+
+    // 2. Parse and validate price range
+    if (query.minPrice !== undefined && query.minPrice !== '') {
+      const min = Number(query.minPrice);
+      if (Number.isNaN(min) || min < 0) {
+        throw new AppError('minPrice must be a non-negative number', 400);
+      }
+      filters.minPrice = min;
+    }
+
+    if (query.maxPrice !== undefined && query.maxPrice !== '') {
+      const max = Number(query.maxPrice);
+      if (Number.isNaN(max) || max < 0) {
+        throw new AppError('maxPrice must be a non-negative number', 400);
+      }
+      filters.maxPrice = max;
+    }
+
+    if (
+      filters.minPrice !== undefined &&
+      filters.maxPrice !== undefined &&
+      filters.minPrice > filters.maxPrice
+    ) {
+      throw new AppError('minPrice cannot be greater than maxPrice', 400);
+    }
+
+    // 3. Parse and validate date range
+    if (query.from) {
+      const fromDate = new Date(query.from);
+      if (Number.isNaN(fromDate.getTime())) {
+        throw new AppError('Invalid from date', 400);
+      }
+      filters.from = fromDate;
+    }
+
+    if (query.to) {
+      const toDate = new Date(query.to);
+      if (Number.isNaN(toDate.getTime())) {
+        throw new AppError('Invalid to date', 400);
+      }
+      filters.to = toDate;
+    }
+
+    if (filters.from && filters.to && filters.from > filters.to) {
+      throw new AppError('from date cannot be after to date', 400);
+    }
+
+    return this.eventRepo.search(filters);
   }
 
   async updateEvent(id: string, data: UpdateEventDTO) {

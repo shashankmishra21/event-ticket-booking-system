@@ -1,4 +1,4 @@
-import { Event } from '@prisma/client';
+import { Event, Prisma } from '@prisma/client';
 import prisma from '../config/prisma';
 import {
   CreateEventDTO,
@@ -29,8 +29,40 @@ export class PrismaEventRepository implements IEventRepository {
     });
   }
 
-  async search(_filters: EventSearchFilters): Promise<Event[]> {
-    return [];
+  async search(filters: EventSearchFilters): Promise<Event[]> {
+    const where: Prisma.EventWhereInput = {};
+
+    // Case-insensitive partial matches for text fields
+    if (filters.name) {
+      where.name = { contains: filters.name, mode: 'insensitive' };
+    }
+    if (filters.venue) {
+      where.venue = { contains: filters.venue, mode: 'insensitive' };
+    }
+    if (filters.category) {
+      where.category = { contains: filters.category, mode: 'insensitive' };
+    }
+
+    // Date range filter (from -> to)
+    if (filters.from || filters.to) {
+      where.dateTime = {
+        ...(filters.from && { gte: filters.from }),
+        ...(filters.to && { lte: filters.to }),
+      };
+    }
+
+    // Price range filter (minPrice -> maxPrice)
+    if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+      where.ticketPrice = {
+        ...(filters.minPrice !== undefined && { gte: filters.minPrice }),
+        ...(filters.maxPrice !== undefined && { lte: filters.maxPrice }),
+      };
+    }
+
+    return prisma.event.findMany({
+      where,
+      orderBy: { dateTime: 'asc' },
+    });
   }
 
   async create(data: CreateEventDTO): Promise<Event> {

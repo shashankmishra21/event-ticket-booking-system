@@ -11,6 +11,7 @@ const eventService = new EventService(eventRepository);
 const eventController = new EventController(eventService);
 
 router.get('/', authenticate, eventController.getUpcoming);
+router.get('/search', authenticate, eventController.search);
 router.post('/', authenticate, authorizeAdmin, eventController.create);
 router.put('/:id', authenticate, authorizeAdmin, eventController.update);
 router.delete('/:id', authenticate, authorizeAdmin, eventController.delete);
