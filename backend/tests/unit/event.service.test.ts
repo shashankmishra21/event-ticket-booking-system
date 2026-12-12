@@ -237,5 +237,44 @@ describe('EventService (Unit)', () => {
     });
   });
 
-  
+  describe('addSeats', () => {
+    it('throws 400 if seats is 0, negative, or non-integer', async () => {
+      await expect(eventService.addSeats('event-1', 0)).rejects.toMatchObject({
+        statusCode: 400,
+      });
+      await expect(eventService.addSeats('event-1', -10)).rejects.toMatchObject({
+        statusCode: 400,
+      });
+      await expect(eventService.addSeats('event-1', 4.5)).rejects.toMatchObject({
+        statusCode: 400,
+      });
+
+      expect(eventRepo.addSeats).not.toHaveBeenCalled();
+    });
+
+    it('throws 404 if event does not exist', async () => {
+      eventRepo.findById.mockResolvedValue(null);
+
+      await expect(eventService.addSeats('missing-id', 25)).rejects.toMatchObject({
+        message: 'Event not found',
+        statusCode: 404,
+      });
+
+      expect(eventRepo.addSeats).not.toHaveBeenCalled();
+    });
+
+    it('increments seatsAvailable when event exists and seats is a positive integer', async () => {
+      eventRepo.findById.mockResolvedValue(mockEvent);
+      eventRepo.addSeats.mockResolvedValue({
+        ...mockEvent,
+        seatsAvailable: 150,
+      });
+
+      const updated = await eventService.addSeats('event-1', 50);
+
+      expect(eventRepo.addSeats).toHaveBeenCalledWith('event-1', 50);
+      expect(updated.seatsAvailable).toBe(150);
+    });
+  });
+
 });
