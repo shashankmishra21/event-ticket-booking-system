@@ -1,10 +1,7 @@
-import {
-  CreateEventDTO,
-  EventSearchFilters,
-  IEventRepository,
-  UpdateEventDTO,
-} from '../interfaces/IEventRepository';
+import { CreateEventDTO, EventSearchFilters, IEventRepository, UpdateEventDTO} from '../interfaces/IEventRepository';
 import { AppError } from '../utils/AppError';
+
+
 
 // Raw string values arriving from Express req.query
 export interface SearchQueryInput {
@@ -188,4 +185,19 @@ export class EventService {
 
     await this.eventRepo.delete(id);
   }
+
+  async addSeats(id: string, seats: number) {
+    if (!Number.isInteger(seats) || seats < 1) {
+      throw new AppError('Seats to add must be a whole number of at least 1', 400);
+    }
+
+    const existingEvent = await this.eventRepo.findById(id);
+    if (!existingEvent) {
+      throw new AppError('Event not found', 404);
+    }
+
+    return this.eventRepo.addSeats(id, seats);
+  }
+
+
 }
