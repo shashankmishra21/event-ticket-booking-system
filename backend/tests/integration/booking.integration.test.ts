@@ -233,4 +233,211 @@ describe('Booking & Add Seats API (Integration)', () => {
       expect(okRes.body.event.seatsAvailable).toBe(70);
     });
   });
-});
+
+  describe('GET /api/bookings/me', () => {
+    it('rejects unauthenticated requests with 401', async () => {
+      const res = await request(app).get('/api/bookings/me');
+      expect(res.status).toBe(401);
+    });
+
+    it('returns only the logged-in user bookings with event details ordered by most recent', async () => {
+      const hashedPassword = await bcrypt.hash('password123', 10);
+      const otherUser = await prisma.user.create({
+        data: {
+          name: 'Other User',
+          email: 'other@example.com',
+          password: hashedPassword,
+          role: Role.USER,
+        },
+      });
+
+      const event1 = await prisma.event.create({
+        data: {
+          eventCode: 'MY-EVT-1',
+          name: 'First Concert',
+          venue: 'Arena 1',
+          category: 'Concert',
+          dateTime: futureDate,
+          ticketPrice: 500,
+          seatsAvailable: 50,
+        },
+      });
+
+      const event2 = await prisma.event.create({
+        data: {
+          eventCode: 'MY-EVT-2',
+          name: 'Second Conference',
+          venue: 'Hall 2',
+          category: 'Conference',
+          dateTime: futureDate,
+          ticketPrice: 1200,
+          seatsAvailable: 40,
+        },
+      });
+
+      // Older booking for logged-in user
+      await prisma.booking.create({
+        data: {
+          userId,
+          eventId: event1.id,
+          tickets: 2,
+          totalPrice: 1000,
+          bookedAt: new Date(Date.now() - 60 * 60 * 1000),
+        },
+      });
+
+      // Newer booking for logged-in user
+      await prisma.booking.create({
+        data: {
+          userId,
+          eventId: event2.id,
+          tickets: 1,
+          totalPrice: 1200,
+          bookedAt: new Date(),
+        },
+      });
+
+      // Booking belonging to another user (must NOT be returned)
+      await prisma.booking.create({
+        data: {
+          userId: otherUser.id,
+          eventId: event1.id,
+          tickets: 3,
+          totalPrice: 1500,
+        },
+      });
+
+      const res = await request(app)
+        .get('/api/bookings/me')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.bookings).toHaveLength(2);
+      // Most recent first
+      expect(res.body.bookings[0].event.eventCode).toBe('MY-EVT-2');
+      expect(res.body.bookings[1].event.eventCode).toBe('MY-EVT-1');
+    });
+  });
+
+  describe('POST /api/bookings/:id/cancel', () => {
+    it('returns 404 if booking does not exist', async () => {
+      const res = await request(app)
+        .post('/api/bookings/00000000-0000-0000-0000-000000000000/cancel')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(404);
+    });
+
+    it('returns 403 if another user tries to cancel someone else booking', async () => {
+      const hashedPassword = await bcrypt.hash('password123', 10);
+      const otherUser = await prisma.user.create({
+        data: {
+          name: 'Other User',
+          email: 'thief@example.com',
+          password: hashedPassword,
+          role: Role.USER,
+        },
+      });
+
+      const event = await prisma.event.create({
+        data: {
+          eventCode: 'CANC-403',
+          name: 'Private Show',
+          venue: 'Club',
+          category: 'Concert',
+          dateTime: futureDate,
+          ticketPrice: 600,
+          seatsAvailable: 20,
+        },
+      });
+
+      const booking = await prisma.booking.create({
+        data: {
+          userId: otherUser.id,
+          eventId: event.id,
+          tickets: 2,
+          totalPrice: 1200,
+        },
+      });
+
+      const res = await request(app)
+        .post(`/api/bookings/${booking.id}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(403);
+    });
+
+    it('rejects cancelling a booking for an event that has already started (400)', async () => {
+      const pastEvent = await prisma.event.create({
+        data: {
+          eventCode: 'CANC-PAST',
+          name: 'Finished Match',
+          venue: 'Stadium',
+          category: 'Sports',
+          dateTime: pastDate,
+          ticketPrice: 400,
+          seatsAvailable: 10,
+        },
+      });
+
+      const booking = await prisma.booking.create({
+        data: {
+          userId,
+          eventId: pastEvent.id,
+          tickets: 2,
+          totalPrice: 800,
+        },
+      });
+
+      const res = await request(app)
+        .post(`/api/bookings/${booking.id}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(400);
+    });
+
+    it('atomically marks booking CANCELLED, restores seatsAvailable, and rejects double cancellation (400)', async () => {
+      const event = await prisma.event.create({
+        data: {
+          eventCode: 'CANC-OK',
+          name: 'Jazz Evening',
+          venue: 'Blue Note',
+          category: 'Concert',
+          dateTime: futureDate,
+          ticketPrice: 800,
+          seatsAvailable: 15,
+        },
+      });
+
+      // Book 4 tickets via API (seatsAvailable drops 15 -> 11)
+      const bookRes = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 4 });
+
+      const bookingId = bookRes.body.booking.id;
+
+      // Cancel booking (seatsAvailable must restore 11 -> 15)
+      const cancelRes = await request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(cancelRes.status).toBe(200);
+      expect(cancelRes.body.booking.status).toBe('CANCELLED');
+
+      const restoredEvent = await prisma.event.findUnique({ where: { id: event.id } });
+      expect(restoredEvent?.seatsAvailable).toBe(15);
+
+      // Second cancellation attempt must fail with 400
+      const doubleCancelRes = await request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(doubleCancelRes.status).toBe(400);
+      const unchangedEvent = await prisma.event.findUnique({ where: { id: event.id } });
+      expect(unchangedEvent?.seatsAvailable).toBe(15);
+    });
+  })
+
+
+})
