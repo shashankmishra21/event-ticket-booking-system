@@ -1,10 +1,14 @@
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import { CreateUserDTO, IUserRepository } from '../interfaces/IUserRepository';
 import { AppError } from '../utils/AppError';
 
-    
-export class AuthService {
+export interface LoginDTO {
+  email: string;
+  password: string;
+}
 
+export class AuthService {
   constructor(private readonly userRepo: IUserRepository) {}
 
   async register(data: CreateUserDTO) {
@@ -34,6 +38,41 @@ export class AuthService {
       name: createdUser.name,
       email: createdUser.email,
       role: createdUser.role,
+    };
+  }
+
+  async login(data: LoginDTO) {
+    const { email, password } = data;
+
+    if (!email?.trim() || !password) {
+      throw new AppError('Email and password are required', 400);
+    }
+
+    const user = await this.userRepo.findByEmail(email.trim().toLowerCase());
+    if (!user) {
+      throw new AppError('Invalid email or password', 401);
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+      throw new AppError('Invalid email or password', 401);
+    }
+
+    const jwtSecret = process.env.JWT_SECRET || 'default_dev_secret';
+    const token = jwt.sign(
+      { userId: user.id, email: user.email, role: user.role },
+      jwtSecret,
+      { expiresIn: '24h' }
+    );
+
+    return {
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
     };
   }
 }

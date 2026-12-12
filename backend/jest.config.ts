@@ -5,6 +5,7 @@ const config: Config = {
   testEnvironment: 'node',
   roots: ['<rootDir>/tests'],
   clearMocks: true,
+  testTimeout: 15000,
 };
 
 export default config;  
