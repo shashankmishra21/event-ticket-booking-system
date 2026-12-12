@@ -51,3 +51,44 @@ describe('POST /api/auth/register (Integration)', () => {
     expect(duplicateRes.body.message).toBe('Email already registered');
   });
 });
+
+// <-- YAHAN NEECHE PASTE KARNA HAI -->
+describe('POST /api/auth/login (Integration)', () => {
+  beforeEach(async () => {
+    await prisma.booking.deleteMany();
+    await prisma.event.deleteMany();
+    await prisma.user.deleteMany();
+
+    await request(app).post('/api/auth/register').send({
+      name: 'Alice Smith',
+      email: 'alice@example.com',
+      password: 'strongPassword123',
+    });
+  });
+
+  it('logs in an existing user and returns 200 with a JWT token', async () => {
+    const res = await request(app).post('/api/auth/login').send({
+      email: 'alice@example.com',
+      password: 'strongPassword123',
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.token).toBeDefined();
+    expect(res.body.user).toMatchObject({
+      name: 'Alice Smith',
+      email: 'alice@example.com',
+      role: 'USER',
+    });
+    expect(res.body.user.password).toBeUndefined();
+  });
+
+  it('returns 401 for wrong password', async () => {
+    const res = await request(app).post('/api/auth/login').send({
+      email: 'alice@example.com',
+      password: 'wrongPassword',
+    });
+
+    expect(res.status).toBe(401);
+    expect(res.body.message).toBe('Invalid email or password');
+  });
+});
