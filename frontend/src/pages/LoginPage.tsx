@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Flame, Lock, Mail, ArrowRight, ShieldAlert, User as UserIcon } from 'lucide-react';
+import { Armchair, Lock, Mail, ArrowRight, ShieldAlert, User as UserIcon } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
 import { useAuth } from '../context/AuthContext';
 import type { User } from '../types';
@@ -57,7 +57,7 @@ export const LoginPage: React.FC = () => {
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center mb-8">
           <div className="w-12 h-12 rounded-xl bg-[#DC2626] flex items-center justify-center shadow-[0_0_28px_rgba(220,38,38,0.55)] mb-4">
-            <Flame className="w-6 h-6 text-white" />
+            <Armchair className="w-6 h-6 text-white" />
           </div>
           <span className="font-mono text-[11px] tracking-[0.28em] text-[#DC2626] uppercase mb-1.5">
             Member Access

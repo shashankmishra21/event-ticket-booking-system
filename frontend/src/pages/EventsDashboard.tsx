@@ -7,7 +7,7 @@ import {
   Ticket,
   SlidersHorizontal,
   RotateCcw,
-  Flame,
+  Armchair,
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
@@ -130,7 +130,7 @@ export const EventsDashboard: React.FC = () => {
         <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#DC2626] to-transparent" />
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#DC2626]/15 border border-[#DC2626]/30 text-[#DC2626] font-mono text-[11px] uppercase tracking-widest mb-4">
-            <Flame className="w-3.5 h-3.5" />
+            <Armchair className="w-3.5 h-3.5" />
             <span>Curated Live Experiences</span>
           </div>
           <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight leading-tight">

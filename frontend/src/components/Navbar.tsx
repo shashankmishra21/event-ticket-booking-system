@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Flame, Calendar, Ticket, ShieldAlert, LogOut } from 'lucide-react';
+import { Armchair, Calendar, Ticket, ShieldAlert, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const Navbar: React.FC = () => {
@@ -28,14 +28,11 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-8">
           <Link to="/events" className="flex items-center gap-2.5 group">
             <div className="w-8 h-8 rounded-lg bg-[#DC2626] flex items-center justify-center shadow-[0_0_20px_rgba(220,38,38,0.5)]">
-              <Flame className="w-4 h-4 text-white" />
+              <Armchair className="w-4 h-4 text-white" />
             </div>
             <div className="leading-none">
               <span className="font-display font-extrabold text-lg tracking-tight text-white">
-                EVENT<span className="text-[#DC2626]">HUB</span>
-              </span>
-              <span className="block font-mono text-[9px] tracking-[0.22em] text-zinc-500 uppercase">
-                Obsidian Pass
+                FRONT<span className="text-[#DC2626]">ROW</span>
               </span>
             </div>
           </Link>
