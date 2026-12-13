@@ -4,8 +4,14 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "seed": "npx prisma db seed",
     "test": "dotenv -e .env.test --override -- jest --runInBand",
     "test:coverage": "dotenv -e .env.test --override -- jest --runInBand --coverage"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "keywords": [],
   "author": "",
