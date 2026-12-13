@@ -153,16 +153,31 @@ Run the full unit and integration test suite from `backend/`:
 
 ```bash
 cd backend
-npm test -- --coverage
+npm test -- --coverage  
 ```
 
-- **Total Suites:** 6 (Unit + Integration across Auth, Middleware, Events CRUD, Search, Bookings/Add-Seats, Cancellations)
+- **Total Suites:** 7 Passing (4 Unit + 3 Integration across Auth, Middleware, Events CRUD, Search, Bookings/Add-Seats, Cancellations)
 - **Total Tests:** 58 Passing (58/58 GREEN)
 
-*(Paste your terminal `npm test -- --coverage` summary table below before final submission)*
-
 ```text
-# Paste Jest coverage summary output here
+backend> npm test -- --coverage
+
+> backend@1.0.0 test
+> dotenv -e .env.test --override -- jest --runInBand
+
+ PASS  tests/integration/auth.integration.test.ts (29.984 s)
+ PASS  tests/integration/booking.integration.test.ts (68.382 s)
+ PASS  tests/integration/event.integration.test.ts (42.412 s)
+ PASS  tests/unit/auth.service.test.ts
+ PASS  tests/unit/event.service.test.ts
+ PASS  tests/unit/auth.middleware.test.ts
+ PASS  tests/unit/booking.service.test.ts
+
+Test Suites: 7 passed, 7 total
+Tests:       58 passed, 58 total
+Snapshots:   0 total
+Time:        147.015 s
+Ran all test suites.
 ```
 
 ---
@@ -170,22 +185,22 @@ npm test -- --coverage
 ## Application Screenshots
 
 1. **Member Login & Quick-Fill Access**
-   ![Login Screen](docs/screenshots/01-login.png)
+   ![Login Screen](docs/screenshots/Login.png)
 
 2. **FrontRow Admin Studio (KPIs & Seat Inventory)**
-   ![Admin Studio](docs/screenshots/02-admin-studio.png)
+   ![Admin Studio](docs/screenshots/Admin-Studio.png)
 
 3. **Publish New Event Modal**
-   ![Publish Event](docs/screenshots/03-publish-event.png)
+   ![Publish Event](docs/screenshots/CreateEvent.png)
 
 4. **Events Discovery & Multi-Parameter Search**
-   ![Events Dashboard](docs/screenshots/04-events-dashboard.png)
+   ![Events Dashboard](docs/screenshots/04-EventsDashboard.png)
 
 5. **Atomic Ticket Reservation Modal**
-   ![Booking Modal](docs/screenshots/05-booking-modal.png)
+   ![Booking Modal](docs/screenshots/BookTickets.png)
 
 6. **My Bookings & Instant Cancellation**
-   ![My Bookings](docs/screenshots/06-my-bookings.png)
+   ![My Bookings](docs/screenshots/MyBookings.png)
 
 ---
 
