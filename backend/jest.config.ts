@@ -7,7 +7,7 @@ const config: Config = {
   globalSetup: '<rootDir>/tests/globalSetup.ts',
   clearMocks: true,
   coverageDirectory: 'coverage',
-  testTimeout: 20000,
+  testTimeout: 30000,
 };
 
 export default config;

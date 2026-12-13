@@ -55,8 +55,8 @@ export class PrismaBookingRepository implements IBookingRepository {
         });
       },
       {
-        maxWait: 10000,
-        timeout: 10000,
+        maxWait: 30000,
+        timeout: 30000,
       }
     );
   }
@@ -126,8 +126,8 @@ export class PrismaBookingRepository implements IBookingRepository {
         return cancelledBooking;
       },
       {
-        maxWait: 10000,
-        timeout: 10000,
+        maxWait: 30000,
+        timeout: 30000,
       }
     );
   }
